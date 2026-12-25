@@ -470,6 +470,13 @@ static int _mt_gpufreq_input_boost_task(void *data)
 	while (1) {
 		gpufreq_dbg("@%s: begin\n", __func__);
 
+		/* Mali r18p0 does not register an input-boost callback.  Force the
+		 * GPU to its maximum OPP for the touch so scrolling does not sit at
+		 * the idle 279.5 MHz step.  The normal DVFS loop still downshifts
+		 * once the touch/scroll load disappears. */
+		if (mt_gpufreq_ready)
+			mt_gpufreq_target(g_gpufreq_max_id);
+
 		if (NULL != g_pGpufreq_input_boost_notify) {
 			gpufreq_dbg("@%s: g_pGpufreq_input_boost_notify\n", __func__);
 			g_pGpufreq_input_boost_notify(g_gpufreq_max_id);
@@ -499,7 +506,12 @@ static void _mt_gpufreq_input_event(struct input_handle *handle, unsigned int ty
 		return;
 	}
 
-	if ((type == EV_KEY) && (code == BTN_TOUCH) && (value == 1)
+	/* sec_touchscreen reports BTN_TOOL_FINGER / ABS_MT_TRACKING_ID rather
+	 * than BTN_TOUCH.  Accept both so a real finger touch wakes the GPU
+	 * input-boost task. */
+	if ((((type == EV_KEY) && ((code == BTN_TOUCH) || (code == BTN_TOOL_FINGER))
+			&& (value == 1))
+			|| ((type == EV_ABS) && (code == ABS_MT_TRACKING_ID) && (value != -1)))
 		&& (mt_gpufreq_input_boost_state == 1)) {
 		gpufreq_dbg("@%s: accept.\n", __func__);
 
