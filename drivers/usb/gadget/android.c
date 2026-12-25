@@ -569,8 +569,11 @@ static void adb_android_function_disable(struct android_usb_function *f)
 #endif
 }
 
+/* Legacy f_adb.  Keep it out of the "adb" name so Pie adbd's FunctionFS
+ * function (aliased to "adb" via f_ffs/aliases) is the only "adb" function.
+ */
 static struct android_usb_function adb_function = {
-	.name		= "adb",
+	.name		= "adb_legacy",
 	.enable		= adb_android_function_enable,
 	.disable	= adb_android_function_disable,
 	.init		= adb_function_init,
